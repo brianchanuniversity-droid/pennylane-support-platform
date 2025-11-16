@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Challenge {
+  id                  String                @id
+  title               String
+  description         String
+  category            String
+  difficulty          String
+  points              Int
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  tags                ChallengeTag[]
+  learningObjectives  LearningObjective[]
+  hints               Hint[]
+  conversations       Conversation[]
+}
+
+model Tag {
+  id          Int             @id @default(autoincrement())
+  name        String          @unique
+  challenges  ChallengeTag[]
+}
+
+model ChallengeTag {
+  challengeId String
+  tagId       Int
+
+  challenge Challenge @relation(fields: [challengeId], references: [id])
+  tag       Tag       @relation(fields: [tagId], references: [id])
+
+  @@id([challengeId, tagId])
+}
+
+model LearningObjective {
+  id          Int       @id @default(autoincrement())
+  text        String
+  challengeId String
+
+  challenge Challenge @relation(fields: [challengeId], references: [id])
+}
+
+model Hint {
+  id          Int       @id @default(autoincrement())
+  text        String
+  challengeId String
+
+  challenge Challenge @relation(fields: [challengeId], references: [id])
+}
+
+model Conversation {
+  id            String             @id @default(uuid())
+  identifier    String             @unique
+  topic         String
+  category      String
+  status        ConversationStatus @default(OPEN)
+  priority      ConversationPriority?
+  challengeId   String?
+  createdBy     String
+  assignedTo    String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  challenge     Challenge?         @relation(fields: [challengeId], references: [id])
+  posts         Post[]
+}
+
+model Post {
+  id             String      @id @default(uuid())
+  conversationId String
+  authorName     String
+  authorRole     AuthorRole
+  content        String
+  createdAt      DateTime    @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+}
+
+enum ConversationStatus {
+  OPEN
+  PENDING
+  ASSIGNED
+  RESOLVED
+  CLOSED
+}
+
+enum ConversationPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum AuthorRole {
+  LEARNER
+  SUPPORT
+}
